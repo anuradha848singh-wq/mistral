@@ -6,7 +6,9 @@ const formEl = document.getElementById("chat-form");
 const inputEl = document.getElementById("chat-input");
 const sendBtn = document.getElementById("send-btn");
 const newChatBtn = document.getElementById("new-chat-btn");
-const chatStatusEl = document.getElementById("chat-status");
+const settingsBtn = document.getElementById("settings-btn");
+const sessionItem = document.getElementById("session-item");
+const sessionName = document.getElementById("session-name");
 
 const modelBtn = document.getElementById("model-btn");
 const modelBtnLabel = document.getElementById("model-btn-label");
@@ -23,11 +25,13 @@ const modalDisconnect = document.getElementById("modal-disconnect");
 const modalClose = document.getElementById("modal-close");
 
 const USERNAME = "Anurudh Pratap";
+const DEFAULT_MODEL_LABEL = "GLM-5.3 Flash (Mistral Hosted)";
 
 let providers = [];
 let current = { provider: null, model: null };
 let modalProvider = null;
 let busy = false;
+let sessionCount = 1;
 
 /* ---------- greeting ---------- */
 
@@ -37,9 +41,10 @@ function setGreeting() {
     h >= 5 && h < 12 ? "Good morning" :
     h >= 12 && h < 17 ? "Good afternoon" :
     h >= 17 && h < 22 ? "Good evening" : "Quiet hours";
-  greetingEl.textContent = `${part}, ${USERNAME} — steady code`;
+  greetingEl.textContent = `${part}, ${USERNAME}, steady code`;
 }
 setGreeting();
+setInterval(setGreeting, 60000);
 
 /* ---------- providers ---------- */
 
@@ -67,7 +72,7 @@ function renderProviderList() {
     const btn = document.createElement("button");
     btn.className = "provider-row" + (p.connected ? " connected" : "");
     btn.innerHTML = `<span class="dot"></span><span class="p-name">${p.label}</span>` +
-      (p.connected ? `<span class="p-tag">✓</span>` : `<span class="p-tag" style="color:var(--accent)">Add</span>`);
+      (p.connected ? `<span class="p-tag">✓</span>` : `<span class="p-tag">Add</span>`);
     btn.addEventListener("click", () => openModal(p.id));
     providerListEl.appendChild(btn);
   }
@@ -78,11 +83,9 @@ function updateComposer() {
   if (p && p.connected) {
     modelBtnLabel.textContent = `${p.label} · ${current.model || p.defaultModel}`;
     sendBtn.disabled = busy;
-    chatStatusEl.textContent = `Connected to ${p.label}`;
   } else {
-    modelBtnLabel.textContent = "No provider";
+    modelBtnLabel.textContent = DEFAULT_MODEL_LABEL;
     sendBtn.disabled = true;
-    chatStatusEl.textContent = "Connect an API to begin";
   }
 }
 
@@ -101,6 +104,7 @@ function openModal(providerId) {
   modalDisconnect.classList.toggle("hidden", !connected);
   modalConnect.textContent = connected ? "Reconnect / Update key" : "Connect";
   modalBackdrop.classList.remove("hidden");
+  modelMenu.classList.add("hidden");
   modalKey.focus();
 }
 
@@ -166,7 +170,7 @@ function selectProvider(providerId, model) {
 
 function positionModelMenu() {
   const r = modelBtn.getBoundingClientRect();
-  modelMenu.style.left = Math.min(r.left, window.innerWidth - 290) + "px";
+  modelMenu.style.left = Math.max(8, Math.min(r.left - 140, window.innerWidth - 300)) + "px";
   modelMenu.style.bottom = window.innerHeight - r.top + 8 + "px";
   modelMenu.style.top = "auto";
 }
@@ -206,14 +210,33 @@ modelBtn.addEventListener("click", () => {
     }
   }
 
+  const manageWrap = document.createElement("div");
+  manageWrap.className = "mm-manage";
+  const manage = document.createElement("button");
+  manage.type = "button";
+  manage.className = "mm-item";
+  manage.textContent = "Manage API connections…";
+  manage.addEventListener("click", () => {
+    modelMenu.classList.add("hidden");
+    const target = connected[0] || providers[0];
+    openModal(target.id);
+  });
+  manageWrap.appendChild(manage);
+  modelMenu.appendChild(manageWrap);
+
   positionModelMenu();
   modelMenu.classList.remove("hidden");
 });
 
 document.addEventListener("click", (e) => {
-  if (!modelMenu.classList.contains("hidden") && !modelMenu.contains(e.target) && e.target !== modelBtn) {
+  if (!modelMenu.classList.contains("hidden") && !modelMenu.contains(e.target) && !modelBtn.contains(e.target)) {
     modelMenu.classList.add("hidden");
   }
+});
+
+settingsBtn.addEventListener("click", () => {
+  const firstDisconnected = providers.find((p) => !p.connected);
+  openModal((firstDisconnected || providers[0]).id);
 });
 
 /* ---------- chat ---------- */
@@ -227,7 +250,7 @@ function addRow(role) {
 
   const avatar = document.createElement("div");
   avatar.className = `avatar ${role}`;
-  avatar.textContent = role === "assistant" ? "M" : USERNAME[0] || "Y";
+  avatar.textContent = role === "assistant" ? "M" : "A";
 
   const bubble = document.createElement("div");
   bubble.className = "bubble";
@@ -239,16 +262,22 @@ function addRow(role) {
   return bubble;
 }
 
-newChatBtn.addEventListener("click", () => {
+function newSession() {
   history.length = 0;
   messagesEl.querySelectorAll(".row").forEach((r) => r.remove());
   welcomeEl.style.display = "";
+  sessionCount += 1;
+  sessionName.textContent =
+    sessionCount === 2 ? "Mistral API web app" : `Session ${sessionCount - 1}`;
   inputEl.focus();
-});
+}
+
+newChatBtn.addEventListener("click", newSession);
+sessionItem.addEventListener("click", newSession);
 
 inputEl.addEventListener("input", () => {
   inputEl.style.height = "auto";
-  inputEl.style.height = Math.min(inputEl.scrollHeight, 180) + "px";
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + "px";
 });
 
 inputEl.addEventListener("keydown", (e) => {
