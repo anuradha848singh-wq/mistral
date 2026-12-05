@@ -239,6 +239,58 @@ settingsBtn.addEventListener("click", () => {
   openModal((firstDisconnected || providers[0]).id);
 });
 
+/* ---------- theme ---------- */
+
+const themeBtn = document.getElementById("theme-btn");
+const moonIcon = document.getElementById("theme-icon-moon");
+const sunIcon = document.getElementById("theme-icon-sun");
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  moonIcon.classList.toggle("hidden", theme === "dark");
+  sunIcon.classList.toggle("hidden", theme !== "dark");
+  localStorage.setItem("vibe-theme", theme);
+}
+
+applyTheme(localStorage.getItem("vibe-theme") || "light");
+themeBtn.addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+});
+
+/* ---------- pro plan ---------- */
+
+const proBackdrop = document.getElementById("pro-backdrop");
+const proClose = document.getElementById("pro-close");
+const upgradeBtn = document.getElementById("upgrade-btn");
+const upgradeBtnLabel = document.getElementById("upgrade-btn-label");
+const proBadge = document.getElementById("pro-badge");
+const proActivate = document.getElementById("pro-activate");
+const proDeactivate = document.getElementById("pro-deactivate");
+
+function applyPro(on) {
+  document.body.classList.toggle("pro", on);
+  proBadge.classList.toggle("hidden", !on);
+  proActivate.classList.toggle("hidden", on);
+  proDeactivate.classList.toggle("hidden", !on);
+  upgradeBtnLabel.textContent = on ? "Pro active ✓" : "Upgrade to Pro";
+  localStorage.setItem("vibe-pro", on ? "1" : "0");
+}
+
+applyPro(localStorage.getItem("vibe-pro") === "1");
+
+upgradeBtn.addEventListener("click", () => proBackdrop.classList.remove("hidden"));
+proClose.addEventListener("click", () => proBackdrop.classList.add("hidden"));
+proBackdrop.addEventListener("click", (e) => {
+  if (e.target === proBackdrop) proBackdrop.classList.add("hidden");
+});
+proActivate.addEventListener("click", () => {
+  applyPro(true);
+  proBackdrop.classList.add("hidden");
+});
+proDeactivate.addEventListener("click", () => {
+  applyPro(false);
+});
+
 /* ---------- chat ---------- */
 
 const history = [];
@@ -272,6 +324,11 @@ function newSession() {
   inputEl.focus();
 }
 
+function titleSession(text) {
+  const title = text.length > 26 ? text.slice(0, 26).trimEnd() + "…" : text;
+  sessionName.textContent = title;
+}
+
 newChatBtn.addEventListener("click", newSession);
 sessionItem.addEventListener("click", newSession);
 
@@ -301,6 +358,7 @@ formEl.addEventListener("submit", async (e) => {
 
   addRow("user").textContent = text;
   history.push({ role: "user", content: text });
+  if (history.length === 1) titleSession(text);
 
   const typing = addRow("assistant");
   typing.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';

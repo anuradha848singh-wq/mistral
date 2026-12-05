@@ -11,6 +11,19 @@
   --green: #22a06b;
   --danger: #d64545;
   --blue: #3b82f6;
+  --panel: #fafafa;
+  --gold: #f5b301;
+}
+
+[data-theme="dark"] {
+  --bg: #141419;
+  --sidebar: #1b1b21;
+  --sidebar-hover: #26262e;
+  --border: #2b2b34;
+  --text: #c9c9d2;
+  --text-strong: #f1f1f5;
+  --muted: #8a8a93;
+  --panel: #1f1f26;
 }
 
 * {
@@ -279,7 +292,7 @@ button {
   justify-content: center;
   gap: 0.5rem;
   width: 100%;
-  background: #ffffff;
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
   color: var(--text-strong);
@@ -460,7 +473,7 @@ button {
 }
 
 .row.assistant .bubble {
-  background: #fafafa;
+  background: var(--panel);
   border: 1px solid var(--border);
   border-bottom-left-radius: 4px;
 }
@@ -636,6 +649,12 @@ button {
 #send-btn:hover:not(:disabled) {
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+#send-btn:not(:disabled) {
+  background: linear-gradient(135deg, #ff8205, #ff6b35);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(255, 107, 53, 0.35);
 }
 
 #send-btn:disabled {
@@ -850,6 +869,102 @@ button {
 
 .hidden {
   display: none !important;
+}
+
+/* ============ PRO ============ */
+
+.pro-badge {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #1a1206;
+  background: linear-gradient(135deg, #ffd469, #f5b301);
+  border-radius: 5px;
+  padding: 0.12rem 0.35rem;
+}
+
+body.pro .upgrade-btn {
+  border-color: var(--gold);
+  color: #8a6100;
+}
+
+[data-theme="dark"] body.pro .upgrade-btn,
+body.pro[data-theme="dark"] .upgrade-btn {
+  color: var(--gold);
+}
+
+body.pro .upgrade-gem {
+  background: linear-gradient(135deg, #ffd469, #f5b301);
+}
+
+.pro-modal {
+  text-align: center;
+  width: min(560px, calc(100vw - 2rem));
+}
+
+.plan-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+  margin: 1.1rem 0 0.9rem;
+}
+
+.plan-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.1rem 1rem;
+  text-align: left;
+}
+
+.plan-card.plan-pro {
+  border-color: var(--accent);
+  box-shadow: 0 6px 24px rgba(255, 107, 53, 0.15);
+  position: relative;
+}
+
+.plan-flag {
+  position: absolute;
+  top: -0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 999px;
+  padding: 0.18rem 0.6rem;
+  white-space: nowrap;
+}
+
+.plan-name {
+  font-weight: 700;
+  color: var(--text-strong);
+  font-size: 0.9rem;
+}
+
+.plan-price {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  margin: 0.3rem 0 0.7rem;
+}
+
+.plan-price span {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.plan-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--text);
+  margin-bottom: 1rem;
 }
 
 /* ============ SCROLLBARS ============ */
