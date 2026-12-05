@@ -1,12 +1,250 @@
+const providerListEl = document.getElementById("provider-list");
 const messagesEl = document.getElementById("messages");
 const welcomeEl = document.getElementById("welcome");
+const greetingEl = document.getElementById("greeting");
 const formEl = document.getElementById("chat-form");
 const inputEl = document.getElementById("chat-input");
 const sendBtn = document.getElementById("send-btn");
 const newChatBtn = document.getElementById("new-chat-btn");
+const chatStatusEl = document.getElementById("chat-status");
+
+const modelBtn = document.getElementById("model-btn");
+const modelBtnLabel = document.getElementById("model-btn-label");
+const modelMenu = document.getElementById("model-menu");
+
+const modalBackdrop = document.getElementById("modal-backdrop");
+const modalTitle = document.getElementById("modal-title");
+const modalFree = document.getElementById("modal-free");
+const modalKeyLink = document.getElementById("modal-keylink");
+const modalKey = document.getElementById("modal-key");
+const modalStatus = document.getElementById("modal-status");
+const modalConnect = document.getElementById("modal-connect");
+const modalDisconnect = document.getElementById("modal-disconnect");
+const modalClose = document.getElementById("modal-close");
+
+const USERNAME = "Anurudh Pratap";
+
+let providers = [];
+let current = { provider: null, model: null };
+let modalProvider = null;
+let busy = false;
+
+/* ---------- greeting ---------- */
+
+function setGreeting() {
+  const h = new Date().getHours();
+  const part =
+    h >= 5 && h < 12 ? "Good morning" :
+    h >= 12 && h < 17 ? "Good afternoon" :
+    h >= 17 && h < 22 ? "Good evening" : "Quiet hours";
+  greetingEl.textContent = `${part}, ${USERNAME} — steady code`;
+}
+setGreeting();
+
+/* ---------- providers ---------- */
+
+async function loadProviders() {
+  const res = await fetch("/api/providers");
+  providers = await res.json();
+
+  renderProviderList();
+
+  const active = providers.find((p) => p.id === current.provider && p.connected);
+  if (!active) {
+    const first = providers.find((p) => p.connected);
+    if (first) selectProvider(first.id, first.defaultModel);
+    else {
+      current = { provider: null, model: null };
+      updateComposer();
+    }
+  }
+  updateComposer();
+}
+
+function renderProviderList() {
+  providerListEl.innerHTML = "";
+  for (const p of providers) {
+    const btn = document.createElement("button");
+    btn.className = "provider-row" + (p.connected ? " connected" : "");
+    btn.innerHTML = `<span class="dot"></span><span class="p-name">${p.label}</span>` +
+      (p.connected ? `<span class="p-tag">✓</span>` : `<span class="p-tag" style="color:var(--accent)">Add</span>`);
+    btn.addEventListener("click", () => openModal(p.id));
+    providerListEl.appendChild(btn);
+  }
+}
+
+function updateComposer() {
+  const p = providers.find((x) => x.id === current.provider);
+  if (p && p.connected) {
+    modelBtnLabel.textContent = `${p.label} · ${current.model || p.defaultModel}`;
+    sendBtn.disabled = busy;
+    chatStatusEl.textContent = `Connected to ${p.label}`;
+  } else {
+    modelBtnLabel.textContent = "No provider";
+    sendBtn.disabled = true;
+    chatStatusEl.textContent = "Connect an API to begin";
+  }
+}
+
+/* ---------- connect modal ---------- */
+
+function openModal(providerId) {
+  modalProvider = providerId;
+  const p = providers.find((x) => x.id === providerId);
+  modalTitle.textContent = `Connect ${p.label}`;
+  modalFree.textContent = p.freeInfo;
+  modalKeyLink.href = p.keyUrl;
+  modalStatus.textContent = "";
+  modalStatus.className = "modal-status";
+  modalKey.value = "";
+  const connected = p.connected;
+  modalDisconnect.classList.toggle("hidden", !connected);
+  modalConnect.textContent = connected ? "Reconnect / Update key" : "Connect";
+  modalBackdrop.classList.remove("hidden");
+  modalKey.focus();
+}
+
+function closeModal() {
+  modalBackdrop.classList.add("hidden");
+  modalProvider = null;
+}
+
+modalClose.addEventListener("click", closeModal);
+modalBackdrop.addEventListener("click", (e) => {
+  if (e.target === modalBackdrop) closeModal();
+});
+
+modalConnect.addEventListener("click", async () => {
+  const key = modalKey.value.trim();
+  if (!key) {
+    modalStatus.textContent = "Paste your API key first.";
+    modalStatus.className = "modal-status error";
+    return;
+  }
+  modalConnect.disabled = true;
+  modalStatus.textContent = "Validating key and fetching models…";
+  modalStatus.className = "modal-status";
+  try {
+    const res = await fetch("/api/connect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: modalProvider, apiKey: key }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Connection failed");
+
+    modalStatus.textContent = `✓ Connected — ${data.models.length} models available`;
+    modalStatus.className = "modal-status ok";
+    await loadProviders();
+    selectProvider(modalProvider, data.defaultModel);
+    setTimeout(closeModal, 700);
+  } catch (err) {
+    modalStatus.textContent = err.message;
+    modalStatus.className = "modal-status error";
+  } finally {
+    modalConnect.disabled = false;
+  }
+});
+
+modalDisconnect.addEventListener("click", async () => {
+  await fetch("/api/disconnect", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider: modalProvider }),
+  });
+  if (current.provider === modalProvider) current = { provider: null, model: null };
+  await loadProviders();
+  closeModal();
+});
+
+/* ---------- model selector ---------- */
+
+function selectProvider(providerId, model) {
+  current = { provider: providerId, model: model || null };
+  updateComposer();
+}
+
+function positionModelMenu() {
+  const r = modelBtn.getBoundingClientRect();
+  modelMenu.style.left = Math.min(r.left, window.innerWidth - 290) + "px";
+  modelMenu.style.bottom = window.innerHeight - r.top + 8 + "px";
+  modelMenu.style.top = "auto";
+}
+
+modelBtn.addEventListener("click", () => {
+  if (!modelMenu.classList.contains("hidden")) {
+    modelMenu.classList.add("hidden");
+    return;
+  }
+  modelMenu.innerHTML = "";
+  const connected = providers.filter((p) => p.connected);
+
+  if (connected.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "mm-empty";
+    empty.textContent = "No providers connected yet — pick one in the sidebar and paste a free API key.";
+    modelMenu.appendChild(empty);
+  }
+
+  for (const p of connected) {
+    const head = document.createElement("p");
+    head.className = "mm-provider";
+    head.textContent = p.label;
+    modelMenu.appendChild(head);
+
+    const models = p.models.length ? p.models : [p.defaultModel];
+    for (const m of models) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "mm-item" + (current.provider === p.id && current.model === m ? " active" : "");
+      item.textContent = m;
+      item.addEventListener("click", () => {
+        selectProvider(p.id, m);
+        modelMenu.classList.add("hidden");
+      });
+      modelMenu.appendChild(item);
+    }
+  }
+
+  positionModelMenu();
+  modelMenu.classList.remove("hidden");
+});
+
+document.addEventListener("click", (e) => {
+  if (!modelMenu.classList.contains("hidden") && !modelMenu.contains(e.target) && e.target !== modelBtn) {
+    modelMenu.classList.add("hidden");
+  }
+});
+
+/* ---------- chat ---------- */
 
 const history = [];
-let busy = false;
+
+function addRow(role) {
+  welcomeEl.style.display = "none";
+  const row = document.createElement("div");
+  row.className = `row ${role}`;
+
+  const avatar = document.createElement("div");
+  avatar.className = `avatar ${role}`;
+  avatar.textContent = role === "assistant" ? "M" : USERNAME[0] || "Y";
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  messagesEl.appendChild(row);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return bubble;
+}
+
+newChatBtn.addEventListener("click", () => {
+  history.length = 0;
+  messagesEl.querySelectorAll(".row").forEach((r) => r.remove());
+  welcomeEl.style.display = "";
+  inputEl.focus();
+});
 
 inputEl.addEventListener("input", () => {
   inputEl.style.height = "auto";
@@ -20,50 +258,9 @@ inputEl.addEventListener("keydown", (e) => {
   }
 });
 
-document.querySelectorAll(".chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    inputEl.value = chip.dataset.prompt;
-    inputEl.dispatchEvent(new Event("input"));
-    formEl.requestSubmit();
-  });
-});
-
-newChatBtn.addEventListener("click", () => {
-  history.length = 0;
-  messagesEl.querySelectorAll(".row").forEach((r) => r.remove());
-  welcomeEl.style.display = "";
-  inputEl.focus();
-});
-
-function addRow(role) {
-  welcomeEl.style.display = "none";
-  const row = document.createElement("div");
-  row.className = `row ${role}`;
-
-  const avatar = document.createElement("div");
-  avatar.className = `avatar ${role}`;
-  avatar.textContent = role === "assistant" ? "M" : "You";
-
-  const bubble = document.createElement("div");
-  bubble.className = `bubble`;
-
-  row.appendChild(avatar);
-  row.appendChild(bubble);
-  messagesEl.appendChild(row);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
-  return bubble;
-}
-
-function showTyping() {
-  const bubble = addRow("assistant");
-  bubble.innerHTML =
-    '<span class="typing"><span></span><span></span><span></span></span>';
-  return bubble;
-}
-
 formEl.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (busy) return;
+  if (busy || !current.provider) return;
 
   const text = inputEl.value.trim();
   if (!text) return;
@@ -76,21 +273,25 @@ formEl.addEventListener("submit", async (e) => {
   addRow("user").textContent = text;
   history.push({ role: "user", content: text });
 
-  const typing = showTyping();
+  const typing = addRow("assistant");
+  typing.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
 
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: history.slice(-20) }),
+      body: JSON.stringify({
+        provider: current.provider,
+        model: current.model,
+        messages: history.slice(-20),
+      }),
     });
-
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Request failed");
 
     typing.remove();
-    const replyBubble = addRow("assistant");
-    replyBubble.textContent = data.reply;
+    const bubble = addRow("assistant");
+    bubble.textContent = data.reply;
 
     const copyBtn = document.createElement("button");
     copyBtn.className = "copy-btn";
@@ -100,20 +301,21 @@ formEl.addEventListener("submit", async (e) => {
       copyBtn.textContent = "Copied!";
       setTimeout(() => (copyBtn.textContent = "Copy"), 1500);
     });
-    replyBubble.appendChild(copyBtn);
+    bubble.appendChild(copyBtn);
 
     history.push({ role: "assistant", content: data.reply });
   } catch (err) {
     typing.remove();
-    const errBubble = addRow("assistant");
-    errBubble.classList.add("error");
-    errBubble.textContent =
-      err.message === "Failed to get a response from Mistral"
-        ? "Mistral API error — check the server terminal for details (often billing or an invalid API key)."
-        : err.message;
+    const bubble = addRow("assistant");
+    bubble.classList.add("error");
+    bubble.textContent = err.message;
   } finally {
     busy = false;
-    sendBtn.disabled = false;
+    updateComposer();
     inputEl.focus();
   }
 });
+
+/* ---------- init ---------- */
+
+loadProviders();

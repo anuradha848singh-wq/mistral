@@ -7,46 +7,85 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <main class="chat-app">
-      <header class="chat-header">
-        <div class="brand">
+    <div class="app">
+      <!-- ================= SIDEBAR ================= -->
+      <aside class="sidebar">
+        <div class="side-head">
           <span class="logo">M</span>
-          <h1>Mistral Chat</h1>
+          <span class="side-title">Mistral Chat</span>
         </div>
-        <button id="new-chat-btn" class="ghost-btn" title="Start a new chat">+ New chat</button>
-      </header>
 
-      <div id="messages" class="messages" aria-live="polite">
-        <div id="welcome" class="welcome">
-          <div class="welcome-logo">M</div>
-          <h2>How can I help you today?</h2>
-          <p class="welcome-sub">Powered by mistral-small-latest</p>
-          <div class="suggestions">
-            <button class="chip" data-prompt="Explain what a REST API is in simple terms.">Explain REST APIs simply</button>
-            <button class="chip" data-prompt="Write a Python function to check if a string is a palindrome.">Write a palindrome checker</button>
-            <button class="chip" data-prompt="Give me 5 fun facts about space.">5 fun space facts</button>
-            <button class="chip" data-prompt="Help me draft a polite email asking for a deadline extension.">Draft a deadline email</button>
+        <div class="side-section">
+          <button id="new-chat-btn" class="new-session-btn">+ New Session</button>
+        </div>
+
+        <div class="side-section">
+          <p class="side-label">Connections</p>
+          <div id="provider-list" class="provider-list"></div>
+        </div>
+
+        <div class="side-bottom">
+          <div class="user-card">
+            <div class="user-avatar">APS</div>
+            <div>
+              <p class="user-name">Anurudh Pratap Singh</p>
+              <p class="user-sub">Local Workspace</p>
+            </div>
           </div>
         </div>
-      </div>
+      </aside>
 
-      <form id="chat-form" class="chat-form">
-        <div class="input-wrap">
-          <textarea
-            id="chat-input"
-            rows="1"
-            placeholder="Ask anything…"
-            autofocus
-          ></textarea>
-          <button type="submit" id="send-btn" aria-label="Send">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 19V5M5 12l7-7 7 7" />
+      <!-- ================= MAIN ================= -->
+      <main class="main">
+        <header class="topbar">
+          <span class="topbar-title" id="chat-status">Connect an API to begin</span>
+        </header>
+
+        <div id="messages" class="messages">
+          <div id="welcome" class="welcome">
+            <svg class="castle" viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">
+              <path fill="#ff6b35" d="M6 42V20l4-2v-6h4v4l6-3V7h4v6l6 3v-4h4v6l4 2v22h-8V32a4 4 0 0 0-8 0v10H6z"/>
             </svg>
-          </button>
+            <h1 id="greeting">Quiet hours — steady code</h1>
+            <p class="welcome-sub">Connect a free API key on the left, then ask anything.</p>
+          </div>
         </div>
-        <p class="disclaimer">Mistral can make mistakes. Verify important information.</p>
-      </form>
-    </main>
+
+        <form id="chat-form" class="composer">
+          <div class="composer-box">
+            <button type="button" class="icon-btn" id="attach-btn" title="Attach (coming soon)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <textarea id="chat-input" rows="1" placeholder="What do you want to build?"></textarea>
+            <button type="button" id="model-btn" class="model-btn" title="Choose provider & model">
+              <span id="model-btn-label">No provider</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <button type="submit" id="send-btn" aria-label="Send" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
+
+    <!-- ================= CONNECT MODAL ================= -->
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <div class="modal">
+        <button id="modal-close" class="modal-x" aria-label="Close">&times;</button>
+        <div class="modal-logo">M</div>
+        <h2 id="modal-title">Connect</h2>
+        <p id="modal-free" class="modal-free"></p>
+        <a id="modal-keylink" class="key-link" target="_blank" rel="noopener">Get your free API key ↗</a>
+        <input id="modal-key" type="password" placeholder="Paste API key (sk-… / gsk_… / AIza…)" autocomplete="off" />
+        <p id="modal-status" class="modal-status"></p>
+        <button id="modal-connect" class="primary-btn">Connect</button>
+        <button id="modal-disconnect" class="danger-btn hidden">Disconnect</button>
+      </div>
+    </div>
+
+    <!-- ================= MODEL DROPDOWN ================= -->
+    <div id="model-menu" class="model-menu hidden"></div>
 
     <script src="/app.js"></script>
   </body>
